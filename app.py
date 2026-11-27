@@ -1,9 +1,12 @@
+import hmac
+import os
 import sqlite3
 from datetime import datetime, timedelta
 
-from flask import Flask, g, redirect, render_template, request, url_for
+from flask import Flask, g, redirect, render_template, request, session, url_for
 
-DB_PATH = "synec.db"
+DB_PATH = os.environ.get("SYNEC_DB", "synec.db")
+PASSWORD = os.environ.get("SYNEC_PASSWORD", "")  # empty means no login (local use)
 KINDS = ["intent", "result", "approval", "todo", "finding", "win", "mood", "doubt"]
 
 SCHEMA = """
@@ -32,6 +35,12 @@ CREATE TABLE IF NOT EXISTS entries (
 """
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SYNEC_SECRET") or os.urandom(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("SYNEC_SECURE_COOKIES") == "1",
+)
 
 
 def now():
@@ -51,6 +60,40 @@ def close_db(_exc=None):
     conn = g.pop("db", None)
     if conn is not None:
         conn.close()
+
+
+@app.before_request
+def require_login():
+    if not PASSWORD:
+        return None
+    if request.endpoint in ("login", "healthz", "static"):
+        return None
+    if not session.get("ok"):
+        return redirect(url_for("login"))
+    return None
+
+
+@app.get("/healthz")
+def healthz():
+    return "ok"
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = False
+    if request.method == "POST":
+        given = request.form.get("password", "")
+        if PASSWORD and hmac.compare_digest(given.encode(), PASSWORD.encode()):
+            session["ok"] = True
+            return redirect(url_for("index"))
+        error = True
+    return render_template("login.html", error=error)
+
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 
 def slip_status(row):
@@ -73,7 +116,12 @@ def index():
         "SELECT * FROM entries ORDER BY id DESC LIMIT 100"
     ).fetchall()
     return render_template(
-        "index.html", vault=vault, slips=slips, entries=entries, kinds=KINDS
+        "index.html",
+        vault=vault,
+        slips=slips,
+        entries=entries,
+        kinds=KINDS,
+        gated=bool(PASSWORD),
     )
 
 

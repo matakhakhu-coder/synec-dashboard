@@ -107,6 +107,9 @@
     {% endfor %}
 
     <div class="prompt" style="margin-top:18px">C:\SYNEC&gt;<span class="cursor">&nbsp;</span></div>
+    {% if gated %}
+    <form method="post" action="/logout" style="margin-top:10px"><button>[ Log out ]</button></form>
+    {% endif %}
   </div>
 </div>
 </body>

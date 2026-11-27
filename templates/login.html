@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synec</title>
+<style>
+  :root { --desk:#008080; --gray:#c0c0c0; --navy:#000080; --fg:#c0c0c0; --dim:#808080; --white:#ffffff; --yellow:#c0c000; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:14px; background:var(--desk); font-family:"Lucida Console", Consolas, "Courier New", monospace; font-size:15px; line-height:1.35; }
+  .win { max-width:640px; margin:8vh auto 0; background:var(--gray); padding:3px; border:2px solid; border-color:#ffffff #404040 #404040 #ffffff; box-shadow:1px 1px 0 #000; }
+  .titlebar { background:var(--navy); color:var(--white); font-weight:bold; padding:3px 4px; font-family:Arial, Helvetica, sans-serif; font-size:13px; }
+  .screen { background:#000; color:var(--fg); margin-top:3px; padding:14px; border:2px solid; border-color:#404040 #ffffff #ffffff #404040; }
+  .dim { color:var(--dim); } .warn { color:var(--yellow); }
+  label { display:flex; gap:6px; margin-top:12px; color:var(--white); }
+  input { flex:1; min-width:0; background:transparent; color:var(--white); border:0; border-bottom:1px solid var(--white); font:inherit; outline:none; caret-color:var(--white); caret-shape:block; padding:0 2px; border-radius:0; }
+  button { background:transparent; color:var(--fg); border:0; font:inherit; cursor:pointer; padding:0; margin-top:12px; }
+  button:hover, button:focus { background:var(--gray); color:#000; outline:none; }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="titlebar">MS-DOS Prompt - SYNEC</div>
+  <div class="screen">
+    <div>Synec [Version 0.1.0]</div>
+    <div class="dim">This system is restricted. Enter the password to continue.</div>
+    {% if error %}<div class="warn" style="margin-top:8px">Access denied.</div>{% endif %}
+    <form method="post" action="/login">
+      <label>password&gt;<input name="password" type="password" autofocus autocomplete="current-password" required></label>
+      <button>[ Log in ]</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

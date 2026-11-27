@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: synec-dashboard
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: SYNEC_PASSWORD
+        sync: false
+      - key: SYNEC_SECRET
+        generateValue: true
+      - key: SYNEC_SECURE_COOKIES
+        value: "1"
