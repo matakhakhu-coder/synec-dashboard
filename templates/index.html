@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synec</title>
+<style>
+  :root { --desk:#008080; --gray:#c0c0c0; --navy:#000080; --fg:#c0c0c0; --dim:#808080; --white:#ffffff; --green:#00c000; --yellow:#c0c000; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:14px; background:var(--desk); font-family:"Lucida Console", Consolas, "Courier New", monospace; font-size:15px; line-height:1.35; }
+  .win { max-width:1000px; margin:0 auto; background:var(--gray); padding:3px; border:2px solid; border-color:#ffffff #404040 #404040 #ffffff; box-shadow:1px 1px 0 #000; }
+  .titlebar { background:var(--navy); color:var(--white); font-weight:bold; padding:3px 4px; display:flex; justify-content:space-between; align-items:center; font-family:Arial, Helvetica, sans-serif; font-size:13px; }
+  .btns { display:flex; gap:2px; }
+  .btns span { width:18px; height:16px; background:var(--gray); color:#000; border:2px solid; border-color:#fff #404040 #404040 #fff; font-size:11px; line-height:11px; text-align:center; font-weight:bold; }
+  .screen { background:#000; color:var(--fg); margin-top:3px; padding:12px 14px 40px; border:2px solid; border-color:#404040 #ffffff #ffffff #404040; min-height:80vh; scrollbar-color:var(--gray) #000; }
+  pre { margin:0; font:inherit; white-space:pre-wrap; }
+  ::selection { background:var(--gray); color:#000; }
+  .dim { color:var(--dim); }
+  .rule { color:var(--dim); margin:18px 0 6px; overflow:hidden; white-space:nowrap; }
+  .prompt { color:var(--white); margin:4px 0; }
+  .line { margin:2px 0; word-break:break-word; }
+  label.f { display:flex; gap:6px; align-items:flex-start; margin:2px 0; }
+  label.f b { font-weight:normal; color:var(--white); flex:none; min-width:9ch; }
+  input, select, textarea { flex:1; min-width:0; background:transparent; color:var(--fg); border:0; border-bottom:1px dotted var(--dim); font:inherit; padding:0 2px; margin:0; border-radius:0; outline:none; caret-color:var(--fg); caret-shape:block; }
+  textarea { resize:none; }
+  select { background:#000; border-bottom:1px dotted var(--dim); }
+  input:focus, select:focus, textarea:focus { border-bottom:1px solid var(--white); color:var(--white); }
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; }
+  input[type=number] { -moz-appearance:textfield; }
+  input::placeholder, textarea::placeholder { color:var(--dim); }
+  .two { display:flex; gap:18px; } .two > label { flex:1; min-width:0; }
+  button { background:transparent; color:var(--fg); border:0; font:inherit; cursor:pointer; padding:0; margin:6px 0 2px; }
+  button:hover, button:focus { background:var(--gray); color:#000; outline:none; }
+  button.inline { margin:0 0 0 8px; }
+  form.inline { display:inline; }
+  .active { color:var(--green); } .expired, .revoked { color:var(--yellow); }
+  .cursor { display:inline-block; width:.6em; background:var(--fg); animation:blink 1.06s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  @media (max-width:640px) { body { padding:6px; font-size:13px; } .two { flex-direction:column; gap:2px; } label.f b { min-width:7ch; } }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="titlebar"><span>MS-DOS Prompt - SYNEC</span><span class="btns"><span>_</span><span>&#9633;</span><span>x</span></span></div>
+  <div class="screen">
+<pre>Synec [Version 0.1.0]
+(C) Go-between dashboard. Nothing is connected to the outside world.</pre>
+
+    <div class="rule">================================================================================================</div>
+    <div class="prompt">C:\SYNEC\TERMINAL&gt;</div>
+    <div class="dim line">REM Say what you want, or log anything: a to-do, a finding, a doubt.</div>
+    <form method="post" action="/entry">
+      <label class="f"><b>kind&gt;</b><select name="kind">{% for k in kinds %}<option value="{{ k }}">{{ k }}</option>{% endfor %}</select></label>
+      <label class="f"><b>text&gt;</b><textarea name="text" rows="2" placeholder="intent or note" required></textarea></label>
+      <div class="two">
+        <label class="f"><b>parent#&gt;</b><input name="parent_id" type="number" placeholder="entry #"></label>
+        <label class="f"><b>slip#&gt;</b><input name="slip_id" type="number" placeholder="slip #"></label>
+      </div>
+      <button>[ Log it ]</button>
+    </form>
+
+    <div class="rule">================================================================================================</div>
+    <div class="prompt">C:\SYNEC\VAULT&gt;</div>
+    <div class="dim line">REM Names only. The real secret stays in your machine's protected storage or your host's secrets settings.</div>
+    <form method="post" action="/vault">
+      <label class="f"><b>name&gt;</b><input name="name" placeholder="e.g. Facebook posting key" required></label>
+      <label class="f"><b>where&gt;</b><input name="location" placeholder="e.g. host secrets: FB_KEY" required></label>
+      <label class="f"><b>note&gt;</b><input name="note" placeholder="optional"></label>
+      <button>[ Add name ]</button>
+    </form>
+    <div class="line dim" style="margin-top:8px">Directory of C:\SYNEC\VAULT</div>
+    {% for v in vault %}
+      <div class="line"><span class="prompt">{{ v.name }}</span> <span class="dim">-&gt; {{ v.location }}{% if v.note %} ({{ v.note }}){% endif %}</span></div>
+    {% else %}
+      <div class="line dim">File Not Found</div>
+    {% endfor %}
+
+    <div class="rule">================================================================================================</div>
+    <div class="prompt">C:\SYNEC\SLIPS&gt;</div>
+    <div class="dim line">REM One named secret, one allowed action, one expiry. Only you issue slips.</div>
+    <form method="post" action="/slip">
+      <label class="f"><b>secret&gt;</b><select name="secret_name" required>{% for v in vault %}<option>{{ v.name }}</option>{% else %}<option value="">(vault is empty)</option>{% endfor %}</select></label>
+      <label class="f"><b>may&gt;</b><input name="allowed_action" placeholder="e.g. post one image" required></label>
+      <label class="f"><b>minutes&gt;</b><input name="minutes" type="number" value="30" min="1" max="1440"></label>
+      <button>[ Issue slip ]</button>
+    </form>
+    <div class="line dim" style="margin-top:8px">Directory of C:\SYNEC\SLIPS</div>
+    {% for s in slips %}
+      <div class="line">
+        <span class="prompt">#{{ s.id }}</span> {{ s.secret_name }} <span class="{{ s.status }}">[{{ s.status }}]</span>
+        <span class="dim">{{ s.allowed_action }} until {{ s.expires_at }}</span>
+        {% if s.status == 'active' %}<form class="inline" method="post" action="/slip/{{ s.id }}/revoke"><button class="inline">[ revoke ]</button></form>{% endif %}
+      </div>
+    {% else %}
+      <div class="line dim">File Not Found</div>
+    {% endfor %}
+
+    <div class="rule">================================================================================================</div>
+    <div class="prompt">C:\SYNEC\TIMELINE&gt;</div>
+    {% for e in entries %}
+      <div class="line">
+        <span class="prompt">#{{ e.id }}</span> <span class="dim">{{ e.kind }}</span> {{ e.text }}
+        <span class="dim">({{ e.created_at }}{% if e.parent_id %} from #{{ e.parent_id }}{% endif %}{% if e.slip_id %} slip #{{ e.slip_id }}{% endif %})</span>
+      </div>
+    {% else %}
+      <div class="line dim">File Not Found</div>
+    {% endfor %}
+
+    <div class="prompt" style="margin-top:18px">C:\SYNEC&gt;<span class="cursor">&nbsp;</span></div>
+  </div>
+</div>
+</body>
+</html>
